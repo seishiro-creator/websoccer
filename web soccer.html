@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WSoccer Records</title>
+  <style>
+    :root {
+      --bg:#0b0b0f;--card:#15151f;--purple:#7b3fe4;--purple-light:#a07bff;--text:#f2f2f7;--muted:#b6b6c2;
+    }
+    *{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+    body{margin:0;background:var(--bg);color:var(--text)}
+    header{background:linear-gradient(90deg,#000,var(--purple));padding:20px;text-align:center}
+    header p{color:var(--muted)}
+    main{max-width:1300px;margin:30px auto;padding:0 16px}
+    select{background:var(--card);color:var(--text);border:1px solid #333;padding:10px;border-radius:8px}
+    section{margin-top:40px}
+    h2{color:var(--purple-light)}
+    table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+    th,td{padding:10px;text-align:center}
+    thead{background:#1d1d2b}
+    th{color:var(--purple-light)}
+    tbody tr:nth-child(even){background:#11111a}
+    .fixtures{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    .fixture-card{background:var(--card);padding:14px;border-radius:12px}
+    footer{margin-top:60px;padding:20px;text-align:center;color:var(--muted);border-top:1px solid #222}
+  </style>
+</head>
+<body>
+<header>
+  <h1>WSoccer Records</h1>
+  <p> Standings • Player Stats • Fixtures </p>
+</header>
+
+<main>
+  <select id="league">
+    <option value="39">Premier League</option>
+    <option value="140">La Liga</option>
+    <option value="135">Serie A</option>
+    <option value="78">Bundesliga</option>
+    <option value="61">Ligue 1</option>
+    <option value="94">Primeira Liga</option>
+    <option value="88">Eredivisie</option>
+    <option value="71">Brasileirão</option>
+    <option value="128">Argentina Primera</option>
+    <option value="253">MLS</option>
+  </select>
+
+  <!-- STANDINGS -->
+  <section>
+    <h2>League Standings</h2>
+    <table>
+      <thead>
+        <tr><th>Pos</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr>
+      </thead>
+      <tbody id="standings"></tbody>
+    </table>
+  </section>
+
+  <!-- PLAYER STATS -->
+  <section>
+    <h2>Top Player Stats</h2>
+    <table>
+      <thead>
+        <tr><th>Player</th><th>Team</th><th>Goals</th><th>Assists</th><th>Yellow</th><th>Red</th></tr>
+      </thead>
+      <tbody id="playerStats"></tbody>
+    </table>
+  </section>
+
+  <!-- FIXTURES -->
+  <section>
+    <h2>Upcoming Fixtures</h2>
+    <div class="fixtures" id="fixtures"></div>
+  </section>
+</main>
+
+<footer>© 2026 WSoccer Records</footer>
+
+<script>
+  const API_KEY = "cab9f3c65f7e07fc80b69ea26640c6e9"; 
+  const BASE = "https://v3.football.api-sports.io";
+  const season = 2024
+
+  const leagueSelect = document.getElementById("league");
+
+  async function fetchAPI(url){
+    const res = await fetch(url,{headers:{"x-apisports-key":API_KEY}});
+    return res.json();
+  }
+
+  async function loadStandings(league){
+    const data = await fetchAPI(`${BASE}/standings?league=${league}&season=${season}`);
+    const table = data.response[0].league.standings[0];
+    const body = document.getElementById("standings");
+    body.innerHTML = "";
+
+    table.forEach(t=>{
+      body.innerHTML += `<tr><td>${t.rank}</td><td>${t.team.name}</td><td>${t.all.played}</td><td>${t.all.win}</td><td>${t.all.draw}</td><td>${t.all.lose}</td><td>${t.points}</td></tr>`;
+    });
+  }
+
+  async function loadPlayerStats(league){
+    const data = await fetchAPI(`${BASE}/players/topscorers?league=${league}&season=${season}`);
+    const body = document.getElementById("playerStats");
+    body.innerHTML = "";
+
+    data.response.slice(0,10).forEach(p=>{
+      body.innerHTML += `<tr>
+        <td>${p.player.name}</td>
+        <td>${p.statistics[0].team.name}</td>
+        <td>${p.statistics[0].goals.total ?? 0}</td>
+        <td>${p.statistics[0].goals.assists ?? 0}</td>
+        <td>${p.statistics[0].cards.yellow}</td>
+        <td>${p.statistics[0].cards.red}</td>
+      </tr>`;
+    });
+  }
+
+  async function loadFixtures(league){
+    const data = await fetchAPI(`${BASE}/fixtures?league=${league}&season=${season}&next=6`);
+    const box = document.getElementById("fixtures");
+    box.innerHTML = "";
+
+    data.response.forEach(f=>{
+      box.innerHTML += `<div class="fixture-card"><strong>${f.teams.home.name} vs ${f.teams.away.name}</strong><p>${f.fixture.date.split('T')[0]}</p><p>${f.fixture.venue.name}</p></div>`;
+    });
+  }
+
+  function loadLeague(){
+    const league = leagueSelect.value;
+    loadStandings(league);
+    loadPlayerStats(league);
+    loadFixtures(league);
+  }
+
+  leagueSelect.addEventListener("change", loadLeague);
+  loadLeague();
+</script>
+</body>
+</html>
